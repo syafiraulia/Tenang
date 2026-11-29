@@ -8,10 +8,10 @@ Dibuat sebagai satu file HTML tanpa server dan tanpa build. Tampilannya dirancan
 
 - **Login sederhana**: layar sambutan + PIN untuk satu pengguna.
 - **Beranda**: karakter mood hari ini, hari berturut-turut, pertanyaan jurnal harian, dan daftar entri terbaru dengan filter.
-- **Check-in**: 5 pilihan mood (Berat, Lesu, Biasa, Baik, Cerah), 6 slider gejala (cemas, sedih/hampa, mudah marah, sulit fokus, lelah, overthinking), jam tidur, tag, dan jurnal singkat (maks. 500 karakter).
+- **Check-in** (hari ini atau tanggal sebelumnya): 5 pilihan mood (Berat, Lesu, Biasa, Baik, Cerah), 6 slider gejala (cemas, sedih/hampa, mudah marah, sulit fokus, lelah, overthinking), jam tidur, tag, dan jurnal singkat (maks. 500 karakter).
 - **Jurnal**: cari, filter per mood, baca/hapus entri (bisa diurungkan), tandai entri untuk dibahas di konseling.
 - **Rekap mood**: kalender bulanan berwarna, ringkasan mood bulanan, grafik 14 hari, rata-rata gejala, dan hubungan tag dengan mood.
-- **Profil**: jadwal konseling berikutnya, daftar diagnosa (status *Sementara*/*Final*), obat & terapi, ringkasan 14/30 hari yang bisa disalin untuk konselor.
+- **Profil**: jadwal konseling berikutnya, daftar diagnosa (status *Sementara*/*Final*), obat & terapi (bisa **scan foto** etiket/resep obat), ringkasan 14/30 hari yang bisa disalin untuk konselor.
 - **Backup**: salin semua data sebagai teks, lalu pulihkan di perangkat lain.
 - **Offline**: setelah dibuka sekali lewat HTTPS, aplikasi tetap bisa dibuka tanpa internet.
 
@@ -50,6 +50,15 @@ const USER='Fira',PIN='1919';
 ```
 
 Teks "Fira" juga muncul di beberapa tempat di HTML (layar sambutan, layar PIN, profil). Cari `Fira` lalu ganti semuanya.
+
+## Scan foto obat
+
+Di tab Profil → **Scan foto**, pilih atau ambil foto etiket kantong obat / resep. Tulisan dibaca **langsung di perangkat** memakai [Tesseract.js](https://github.com/naptha/tesseract.js); foto tidak dikirim ke server mana pun.
+
+- Butuh internet saat pertama kali dipakai (mengunduh pembaca tulisan dan data bahasa, beberapa MB).
+- Paling akurat untuk **tulisan cetak** (etiket apotek, kemasan). Tulisan tangan dokter sering tidak terbaca; isi manual saja.
+- Hasilnya selalu muncul sebagai draf yang bisa diubah. **Selalu cocokkan dengan resep/etiket asli**, dan tanyakan apoteker kalau ragu.
+- Tidak berfungsi di pratinjau Claude; jalankan dari GitHub Pages.
 
 ## Privasi & keamanan
 
