@@ -430,6 +430,35 @@ body:not(.locked) #gate{display:none}
   .pinT{font-size:34px}
   .keys button{min-height:52px}
 }
+/* back-dated check-in */
+.dayStrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px 16px;padding:4px 18px 8px;scrollbar-width:none}
+.dayStrip button{flex:none;scroll-snap-align:start;width:58px;min-height:72px;border:0;border-radius:18px;background:#fff;color:#1c2540;display:grid;place-content:center;gap:2px;text-align:center;line-height:1.05;position:relative}
+.dayStrip b{font-size:22px;letter-spacing:-.04em}.dayStrip span{font-size:12px;color:#7b8394}
+.dayStrip button.has::after{content:"";position:absolute;left:50%;bottom:8px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--c)}
+.dayStrip button.sel{background:#1c2540;color:#fff;transform:rotate(-5deg)}.dayStrip button.sel span{color:#a9c9f7}
+.dayStrip label{flex:none;scroll-snap-align:start;display:grid;place-items:center;width:96px;min-height:72px;border-radius:18px;background:rgba(255,255,255,.55);font-size:12px;font-weight:600;color:#1c2540;text-align:center;position:relative;padding:6px}
+.dayStrip label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pastNote{background:#ffd84a;color:#141414;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:600;margin:0 0 14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pastNote button{border:0;background:rgba(0,0,0,.08);border-radius:99px;padding:6px 12px;min-height:36px;font-weight:700;color:#141414}
+.calG .e.pick{cursor:pointer;border:0;font:inherit;font-size:12px;font-weight:600;color:#a3a9b6}
+.calG .e.pick:hover{background:#e4e8f0}
+@media(min-width:760px){.dayStrip{margin:0 0 16px;padding:4px 0 8px}}
+/* medicine photo scan */
+.scanBox{background:#fff;border-radius:22px;padding:14px;margin:4px 0 12px}
+.scanTop{display:flex;gap:12px;align-items:center}
+.scanTop img{width:72px;height:72px;object-fit:cover;border-radius:14px;flex:none;background:#f3f5f9}
+.scanTop>div{flex:1}
+.scanTop b{font-size:15px}
+.prog{height:8px;border-radius:99px;background:#eef0f4;overflow:hidden;margin:8px 0 2px}
+.prog i{display:block;height:100%;width:0;background:#c8392e;transition:width .3s}
+.warnBox{background:#fff4c4;border-radius:14px;padding:10px 12px;font-size:13px;color:#3b3320;margin:12px 0}
+.cand{background:#f6f8fc;border-radius:16px;padding:12px;margin-top:10px}
+.cand .ck{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:8px;min-height:32px}
+.cand .ck input{width:20px;height:20px;accent-color:#1c2540}
+.cand .fld{margin-bottom:8px}
+.cand .fld input{background:#fff}
+.raw summary{cursor:pointer;font-size:13px;color:#5b6377;padding:8px 0;min-height:36px}
+.raw pre{white-space:pre-wrap;font-size:12px;background:#f3f5f9;border-radius:12px;padding:10px;max-height:200px;overflow:auto;margin:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -482,10 +511,12 @@ body:not(.locked) #gate{display:none}
 <section class="view" id="v-checkin">
   <div class="ciHead">
     <div class="hbar"><a href="#beranda" class="back" aria-label="Kembali ke beranda"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a><span class="cis" id="ciState"></span></div>
-    <h1>Gimana rasanya sekarang?</h1>
+    <h1 id="ciTitle">Gimana rasanya sekarang?</h1>
     <div class="by"><span class="av" id="ciAv"></span><div><b>Check-in Fira</b><span id="ciDate"></span></div></div>
   </div>
   <div class="ciBody">
+    <div class="dayStrip" id="dayStrip" aria-label="Pilih tanggal check-in"></div>
+    <div class="pastNote" id="pastNote" hidden></div>
     <div class="moodPill" id="buddy"><span id="buddyFace"></span><span id="buddyName">Pilih mood</span></div>
     <div class="tchip" id="ciStreak"></div>
     <div class="moods" id="moods"></div>
@@ -582,7 +613,12 @@ body:not(.locked) #gate{display:none}
     </div>
 
     <div class="w pinkw">
-      <p class="lbl">Obat & terapi yang dijalani <button class="mini-b" id="mdAdd">+ Tambah</button></p>
+      <p class="lbl">Obat & terapi yang dijalani <span style="display:flex;gap:6px"><button class="mini-b" id="scanBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan foto</button><button class="mini-b" id="mdAdd">+ Manual</button></span></p>
+      <input type="file" id="scanFile" accept="image/*" hidden>
+      <div id="scanBox" hidden class="scanBox">
+        <div class="scanTop"><img id="scanImg" alt="Foto yang dipindai"><div><b id="scanStat">Menyiapkan…</b><div class="prog"><i id="scanProg"></i></div><button type="button" class="linkb" id="scanCancel">Batal</button></div></div>
+        <div id="scanRes"></div>
+      </div>
       <div id="mdList"></div>
       <form id="mdForm" hidden class="frm">
         <label class="fld">Nama<input type="text" id="mdName" placeholder="mis. nama obat, CBT, konseling mingguan" required></label>
@@ -719,12 +755,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('.ep[data-d]');if
 
 /* ---------- check-in ---------- */
 let cur;
+let ciDay=today,ciKeep=false;
+function goCheckin(d){ciDay=d>today?today:d;ciKeep=true;if(location.hash==='#checkin')route();else location.hash='checkin'}
 function loadForm(){
-  const ex=byDay().get(today);
-  cur=ex?JSON.parse(JSON.stringify(ex)):{d:today,m:0,s:Object.fromEntries(SYMS.map(([k])=>[k,0])),t:[],sleep:'',j:''};
+  const ex=byDay().get(ciDay);
+  cur=ex?JSON.parse(JSON.stringify(ex)):{d:ciDay,m:0,s:Object.fromEntries(SYMS.map(([k])=>[k,0])),t:[],sleep:'',j:''};
   delete cur.sample;cur.s=cur.s||{};cur.t=cur.t||[];
-  $('#ciDate').textContent=fmt(today);{const n=new Date();$('#dMon').textContent=n.toLocaleDateString('id-ID',{month:'short'}).replace('.','').toUpperCase();$('#dDay').textContent=String(n.getDate()).padStart(2,'0');$('#ciAv').innerHTML=face(0);const by=byDay();let st=0;for(let i=by.has(today)?0:1;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);if(by.has(dk(d)))st++;else break}$('#ciStreak').innerHTML=`<b>${st}</b><span>hari<br>berturut-turut</span>`}
+  $('#ciDate').textContent=fmt(ciDay);renderStrip();{const n=new Date(ciDay+'T12:00');$('#dMon').textContent=n.toLocaleDateString('id-ID',{month:'short'}).replace('.','').toUpperCase();$('#dDay').textContent=String(n.getDate()).padStart(2,'0');$('#ciAv').innerHTML=face(0);const by=byDay();let st=0;for(let i=by.has(today)?0:1;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);if(by.has(dk(d)))st++;else break}$('#ciStreak').innerHTML=`<b>${st}</b><span>hari<br>berturut-turut</span>`}
   $('#ciState').textContent=ex?'sudah diisi · bisa diubah':'semua boleh dilewati';
+  const past=ciDay!==today;$('#ciTitle').textContent=past?'Gimana rasanya hari itu?':'Gimana rasanya sekarang?';$('#pastNote').hidden=!past;if(past)$('#pastNote').innerHTML=`<span>Mengisi untuk ${esc(fmt(ciDay))}</span><button type="button" id="toToday">Ke hari ini</button>`;$('#save').lastChild.textContent=past?(ex?'Perbarui entri':'Simpan untuk '+new Date(ciDay+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'})):(ex?'Perbarui check-in':'Simpan check-in');
   $('#moods').innerHTML=MOODS.map(o=>`<button type="button" data-m="${o.v}" style="--c:${o.c}" aria-pressed="${cur.m===o.v}">${face(o.v,'mini')}${o.n}</button>`).join('');
   $('#syms').innerHTML=SYMS.map(([k,n])=>{const v=cur.s[k]||0;return`<div class="sym"><div class="r"><label for="s-${k}">${n}</label><output id="o-${k}">${LVL[v]}</output></div><input type="range" id="s-${k}" data-s="${k}" min="0" max="4" step="1" value="${v}" style="--p:${v*25}%"></div>`}).join('');
   $('#tags').innerHTML=TAGS.map(t=>`<button type="button" class="chip" data-t="${esc(t)}" aria-pressed="${cur.t.includes(t)}">${esc(t)}</button>`).join('');
@@ -742,11 +781,23 @@ $('#slp').addEventListener('click',()=>{cur.sleep=Math.min(16,(cur.sleep===''?6.
 $('#slx').addEventListener('click',()=>{cur.sleep='';drawSleep()});
 $('#txt').addEventListener('input',e=>{cur.j=e.target.value;$('#cnt').textContent=cur.j.length+'/500'});
 $('#shuf').addEventListener('click',()=>{pi=(pi+1)%PROMPTS.length;$('#prompt').textContent=PROMPTS[pi]});
+function renderStrip(){
+  const by=byDay();let h='';
+  for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dk(d),e=by.get(k);
+    h+=`<button type="button" data-cd="${k}" class="${e?'has':''} ${k===ciDay?'sel':''}" style="--c:${e?md(e.m).c:'transparent'}" aria-label="${fmt(k)}${e?', sudah diisi: '+md(e.m).n:''}" aria-pressed="${k===ciDay}"><b>${d.getDate()}</b><span>${i===0?'Hari ini':d.toLocaleDateString('id-ID',{weekday:'short'})}</span></button>`}
+  h+=`<label>Tanggal lain…<input type="date" id="cdPick" max="${today}" value="${ciDay}" aria-label="Pilih tanggal lain"></label>`;
+  $('#dayStrip').innerHTML=h;
+  requestAnimationFrame(()=>{const s=$('#dayStrip .sel');if(s)s.scrollIntoView({inline:'center',block:'nearest'})});
+}
+$('#dayStrip').addEventListener('click',e=>{const b=e.target.closest('[data-cd]');if(!b)return;ciDay=b.dataset.cd;loadForm()});
+$('#dayStrip').addEventListener('change',e=>{if(e.target.id==='cdPick'&&e.target.value){ciDay=e.target.value>today?today:e.target.value;loadForm()}});
+$('#pastNote').addEventListener('click',e=>{if(e.target.id==='toToday'){ciDay=today;loadForm()}});
 $('#save').addEventListener('click',()=>{
   if(!cur.m){toast('Pilih mood dulu, ya');$('#buddy').scrollIntoView({block:'center',behavior:'smooth'});return}
   cur.q=cur.j&&cur.j.trim()?PROMPTS[pi]:'';
-  store.e=store.e.filter(x=>x.d!==today);store.e.push(JSON.parse(JSON.stringify(cur)));save();
-  selDay=today;location.hash='beranda';toast('Tersimpan. Makasih udah jujur sama diri sendiri');
+  cur.d=ciDay;delete cur.sample;store.e=store.e.filter(x=>x.d!==ciDay);store.e.push(JSON.parse(JSON.stringify(cur)));save();
+  const wasPast=ciDay!==today,lbl=fmt(ciDay);ciDay=today;
+  if(wasPast){location.hash='jurnal';toast('Tersimpan untuk '+lbl)}else{selDay=today;location.hash='beranda';toast('Tersimpan. Makasih udah jujur sama diri sendiri')}
 });
 
 /* ---------- jurnal ---------- */
@@ -769,8 +820,8 @@ $('#impGo').addEventListener('click',()=>{try{const d=JSON.parse($('#impTxt').va
 const dlg=$('#dlg');
 function open(e){
   const sy=SYMS.filter(([k])=>e.s&&e.s[k]>0).map(([k,n])=>`${n}: ${LVL[e.s[k]].toLowerCase()}`);
-  $('#sheet').innerHTML=`<div class="grab"></div><div class="hd" style="--c:${md(e.m).c}">${face(e.m)}<div><span style="font-size:13px;font-weight:600">${esc(fmt(e.d))}${e.sample?' · contoh':''}</span><b>${md(e.m).n}</b>${e.sleep!==''&&e.sleep!=null?`<span style="font-size:14px">Tidur ${esc(e.sleep)} jam</span>`:''}</div></div>${e.q&&e.j?`<p class="note" style="margin:16px 0 -10px;font-weight:600">${esc(e.q)}</p>`:''}<p class="j">${e.j?esc(e.j):'<span class="note">Tanpa catatan.</span>'}</p>${sy.length?`<p class="note" style="margin:0">${esc(sy.join(' · '))}</p>`:''}${e.t&&e.t.length?`<div class="tagl">${e.t.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:'<div style="height:12px"></div>'}<button class="btn w" data-a="flag" style="margin-bottom:10px;background:${e.flag?'#1c2540':'#fff4fa'};color:${e.flag?'#fff':'#1c2540'}">${e.flag?'Ditandai untuk konseling · batal':'Bahas di konseling'}</button><div class="row">${e.d===today?'<button class="btn" data-a="edit">Ubah</button>':''}<button class="btn" data-a="del">Hapus</button><button class="btn or" data-a="close" style="margin-left:auto">Tutup</button></div>`;
-  $('#sheet').onclick=ev=>{const a=ev.target.dataset.a;if(a==='flag'){e.flag=!e.flag;save();open(e);if(location.hash==='#profil')renderProfil();toast(e.flag?'Ditandai untuk konseling berikutnya':'Tanda dihapus');return}if(a==='close')dlg.close();if(a==='edit'){dlg.close();location.hash='checkin'}if(a==='del'){dlg.close();del(e)}};
+  $('#sheet').innerHTML=`<div class="grab"></div><div class="hd" style="--c:${md(e.m).c}">${face(e.m)}<div><span style="font-size:13px;font-weight:600">${esc(fmt(e.d))}${e.sample?' · contoh':''}</span><b>${md(e.m).n}</b>${e.sleep!==''&&e.sleep!=null?`<span style="font-size:14px">Tidur ${esc(e.sleep)} jam</span>`:''}</div></div>${e.q&&e.j?`<p class="note" style="margin:16px 0 -10px;font-weight:600">${esc(e.q)}</p>`:''}<p class="j">${e.j?esc(e.j):'<span class="note">Tanpa catatan.</span>'}</p>${sy.length?`<p class="note" style="margin:0">${esc(sy.join(' · '))}</p>`:''}${e.t&&e.t.length?`<div class="tagl">${e.t.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:'<div style="height:12px"></div>'}<button class="btn w" data-a="flag" style="margin-bottom:10px;background:${e.flag?'#1c2540':'#fff4fa'};color:${e.flag?'#fff':'#1c2540'}">${e.flag?'Ditandai untuk konseling · batal':'Bahas di konseling'}</button><div class="row"><button class="btn" data-a="edit">Ubah</button><button class="btn" data-a="del">Hapus</button><button class="btn or" data-a="close" style="margin-left:auto">Tutup</button></div>`;
+  $('#sheet').onclick=ev=>{const a=ev.target.dataset.a;if(a==='flag'){e.flag=!e.flag;save();open(e);if(location.hash==='#profil')renderProfil();toast(e.flag?'Ditandai untuk konseling berikutnya':'Tanda dihapus');return}if(a==='close')dlg.close();if(a==='edit'){dlg.close();goCheckin(e.d)}if(a==='del'){dlg.close();del(e)}};
   dlg.showModal();
 }
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
@@ -867,7 +918,7 @@ function renderCal(){
   let h='';for(let i=0;i<start;i++)h+='<span class="x"></span>';
   const ents=[];
   for(let d=1;d<=n;d++){const k=dk(new Date(y,mo,d)),e=by.get(k);if(e)ents.push(e);
-    h+=e?`<button class="f${k===today?' t':''}" data-d="${k}" style="--c:${md(e.m).c}" aria-label="${fmt(k)}: ${md(e.m).n}">${cellFace(e.m)}</button>`:`<span class="e${k===today?' t':''}">${d}</span>`}
+    h+=e?`<button class="f${k===today?' t':''}" data-d="${k}" style="--c:${md(e.m).c}" aria-label="${fmt(k)}: ${md(e.m).n}">${cellFace(e.m)}</button>`:(k<=today?`<button class="e pick${k===today?' t':''}" data-new="${k}" aria-label="Isi check-in ${fmt(k)}">${d}</button>`:`<span class="e">${d}</span>`)}
   $('#calG').innerHTML=h;
   if(ents.length){
     const cnt=[0,0,0,0,0,0];ents.forEach(e=>cnt[e.m]++);let top=3;for(let v=1;v<=5;v++)if(cnt[v]>cnt[top]||(cnt[v]===cnt[top]&&v>top))top=v;
@@ -880,7 +931,7 @@ function renderCal(){
 }
 $('#calPrev').addEventListener('click',()=>{calM.setMonth(calM.getMonth()-1);renderCal()});
 $('#calNext').addEventListener('click',()=>{if(!$('#calNext').disabled){calM.setMonth(calM.getMonth()+1);renderCal()}});
-$('#calG').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){const x=byDay().get(b.dataset.d);if(x)open(x)}});
+$('#calG').addEventListener('click',e=>{const n=e.target.closest('[data-new]');if(n){goCheckin(n.dataset.new);return}const b=e.target.closest('[data-d]');if(b){const x=byDay().get(b.dataset.d);if(x)open(x)}});
 
 /* ---------- profil ---------- */
 if(!store.profile||typeof store.profile!=='object')store.profile={};
@@ -895,7 +946,7 @@ function renderProfil(){
     $('#nextView').innerHTML=`<div class="nx"><div class="dbig"><small>${esc(d.toLocaleDateString('id-ID',{month:'short'}).replace('.','').toUpperCase())}</small><b>${String(d.getDate()).padStart(2,'0')}</b></div><div><strong>${esc(n.who||'Sesi konseling')}</strong><span>${esc(d.toLocaleDateString('id-ID',{weekday:'long'}))}, ${esc(d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}))}${n.where?' · '+esc(n.where):''}</span><span class="cd">${cd}</span></div></div>`}
   else $('#nextView').innerHTML='<p class="empty2">Belum ada jadwal. Ketuk Ubah untuk menambahkan.</p>';
   $('#dxList').innerHTML=PF.dx.length?PF.dx.map(x=>`<div class="dx"><div class="h"><b>${esc(x.name)}</b><span class="st ${x.status==='final'?'final':'sementara'}">${x.status==='final'?'Final':'Sementara'}</span></div><p>${[x.date?new Date(x.date+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'',x.by].filter(Boolean).map(esc).join(' · ')||'Tanggal & pemeriksa belum diisi'}</p>${x.note?`<p style="color:#1c2540">${esc(x.note)}</p>`:''}<div class="acts2"><button data-dx="${esc(x.id)}" data-op="edit">Ubah</button><button data-dx="${esc(x.id)}" data-op="del">Hapus</button></div></div>`).join(''):'<p class="empty2">Belum ada diagnosa tercatat.</p>';
-  $('#mdList').innerHTML=PF.meds.length?PF.meds.map(x=>`<div class="md"><div><b>${esc(x.name)}</b>${x.info?`<span>${esc(x.info)}</span>`:''}</div><div style="flex:none"><button data-md="${esc(x.id)}" data-op="edit">Ubah</button><button data-md="${esc(x.id)}" data-op="del">Hapus</button></div></div>`).join(''):'<p class="empty2">Belum ada yang dicatat.</p>';
+  $('#mdList').innerHTML=PF.meds.length?PF.meds.map(x=>`<div class="md"><div><b>${esc(x.name)}</b>${x.info?`<span>${esc(x.info)}</span>`:''}${x.src==='foto'?'<span style="font-size:12px">dari scan foto · cek ulang</span>':''}</div><div style="flex:none"><button data-md="${esc(x.id)}" data-op="edit">Ubah</button><button data-md="${esc(x.id)}" data-op="del">Hapus</button></div></div>`).join(''):'<p class="empty2">Belum ada yang dicatat.</p>';
   $('#agenda').value=PF.agenda;
   renderSum();
 }
@@ -964,6 +1015,81 @@ $('#mdCancel').addEventListener('click',()=>{$('#mdForm').hidden=true});
 $('#mdForm').addEventListener('submit',e=>{e.preventDefault();const v={id:editMd||uid(),name:$('#mdName').value.trim(),info:$('#mdInfo').value.trim()};if(!v.name)return;const i=PF.meds.findIndex(x=>x.id===v.id);if(i>=0)PF.meds[i]=v;else PF.meds.push(v);save();$('#mdForm').hidden=true;renderProfil()});
 $('#mdList').addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b)return;const x=PF.meds.find(y=>y.id===b.dataset.md);if(!x)return;if(b.dataset.op==='edit')openMd(x);else{const prev=[...PF.meds];PF.meds=PF.meds.filter(y=>y!==x);store.profile.meds=PF.meds;save();renderProfil();toast('Dihapus',()=>{PF.meds=prev;store.profile.meds=prev;save();renderProfil()})}});
 
+/* ---------- scan obat dari foto (OCR di perangkat; foto tidak dikirim ke mana pun) ---------- */
+let ocrLib=null,scanCancel=false;
+function loadOCR(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  if(ocrLib)return ocrLib;
+  ocrLib=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error('lib'));sc.onerror=()=>{ocrLib=null;rej(new Error('lib'))};document.head.appendChild(sc)});
+  return ocrLib;
+}
+function prepImage(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=1800,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){let g=.299*p[i]+.587*p[i+1]+.114*p[i+2];g=Math.max(0,Math.min(255,(g-128)*1.35+128));p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('img')),'image/png')};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
+const SKIP=/^(apotek|apotik|klinik|rumah sakit|rs\b|puskesmas|jl\.?|jalan|telp|tel\.|hp\b|sipa|sik\b|sip\b|no\.?\s*resep|tgl|tanggal|pro\b|nama pasien|umur|alamat|dokter|dr\.|semoga|lekas|exp|ed\b|harga|rp)/i;
+function parseRule(t){
+  const r=[];let m;
+  if((m=t.match(/\bS\.?\s*(\d)\s*d\.?\s*d\.?\s*(\d+|½|1\/2)?/i)))r.push(`${m[1]}x sehari${m[2]?' '+m[2].replace('1/2','½'):''}`);
+  else if((m=t.match(/(\d)\s*[xX×]\s*(?:se\s?hari\s*)?(\d+(?:[.,]\d+)?|½|1\/2)(?!\d)/i)))r.push(`${m[1]}x sehari ${m[2].replace('1/2','½')}`);
+  else if((m=t.match(/(\d)\s*(?:x|kali)\s*(?:se)?hari/i)))r.push(`${m[1]}x sehari`);
+  if((m=t.match(/(tablet|tab\b|kapsul|caps?\b|kaplet|sendok(?: teh| makan)?|bungkus|puyer|tetes)/i))){const f=m[1].toLowerCase().replace(/^tab$/,'tablet').replace(/^caps?$/,'kapsul');if(r.length&&/\d|½$/.test(r[0].slice(-1)))r[0]+=' '+f;else r.push(f)}if(0)r.push(m[1].toLowerCase().replace(/^tab$/,'tablet').replace(/^caps?$/,'kapsul'));
+  if((m=t.match(/(sebelum|sesudah|setelah|saat|sambil)\s+makan/i)))r.push(m[0].toLowerCase());
+  else if(/\bp\.?\s?c\.?\b/i.test(t))r.push('sesudah makan');else if(/\ba\.?\s?c\.?\b/i.test(t))r.push('sebelum makan');
+  if(/\bh\.\s?s\.|\bhs\b|sebelum tidur|malam hari|\bmalam\b/i.test(t))r.push('malam / sebelum tidur');
+  if(/\bpagi\b/i.test(t)&&!r.some(x=>x.includes('pagi')))r.push('pagi');
+  if(/bila perlu|jika perlu|\bk\/p\b|\bp\.?r\.?n\b/i.test(t))r.push('bila perlu');
+  return[...new Set(r)];
+}
+function parseMeds(text){
+  const L=text.split(/\n+/).map(x=>x.replace(/[|_~`'"“”]+/g,' ').replace(/\s+/g,' ').trim()).filter(x=>x.length>2);
+  const out=[];const STR=/(\d+(?:[.,]\d+)?)\s?(mg|mcg|µg|ug|gr?|ml|iu)\b/i;
+  L.forEach((ln,i)=>{
+    if(SKIP.test(ln))return;
+    let t=ln.replace(/^R\s*\/\s*/i,'').replace(/^(nama obat|obat)\s*[:.]\s*/i,'');
+    const sm=t.match(STR);const isR=/^R\s*\//i.test(ln);
+    if(!sm&&!isR)return;
+    let name=(sm?t.slice(0,sm.index):t).replace(/\b(tab|tablet|kapsul|caps?|kaplet|sirup|syr)\b\.?/ig,'').replace(/[^A-Za-zÀ-ÿ0-9\-\s]/g,' ').replace(/\s+/g,' ').trim();
+    if(name.replace(/[^A-Za-z]/g,'').length<3)return;
+    name=name.split(' ').slice(0,4).join(' ');
+    const dose=sm?sm[1].replace(',','.')+' '+sm[2].toLowerCase().replace('ug','mcg'):'';
+    const cx=[t];for(let j=i+1;j<=i+2&&j<L.length;j++){if(/^R\s*\//i.test(L[j])||STR.test(L[j])||SKIP.test(L[j]))break;cx.push(L[j])}const ctx=cx.join(' ');
+    if(name===name.toUpperCase())name=name.toLowerCase();out.push({name:name.charAt(0).toUpperCase()+name.slice(1),dose,rule:parseRule(ctx).join(', ')});
+  });
+  const seen=new Set();return out.filter(o=>{const k=o.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+}
+function showScanResult(text,cands){
+  const warn='<div class="warnBox"><b>Cek ulang dengan resep atau etiket aslinya.</b> Hasil baca otomatis bisa salah, terutama tulisan tangan dokter. Kalau ragu soal nama atau dosis, tanyakan ke apoteker atau doktermu.</div>';
+  const list=cands.length?cands:[{name:'',dose:'',rule:''}];
+  $('#scanRes').innerHTML=(cands.length?`<p style="margin:12px 0 0;font-weight:600">Ketemu ${cands.length} kemungkinan obat. Periksa dan ubah kalau perlu:</p>`:'<p style="margin:12px 0 0;font-weight:600">Belum ada nama obat yang terbaca jelas. Isi manual di bawah, atau coba foto ulang lebih dekat dan terang.</p>')+warn+
+   list.map((c,i)=>`<div class="cand" data-i="${i}"><label class="ck"><input type="checkbox" ${c.name?'checked':''}> Simpan obat ini</label><label class="fld">Nama obat<input type="text" class="cN" value="${esc(c.name)}"></label><label class="fld">Kekuatan / dosis<input type="text" class="cD" value="${esc(c.dose)}" placeholder="mis. 50 mg"></label><label class="fld">Aturan pakai<input type="text" class="cR" value="${esc(c.rule)}" placeholder="mis. 1x sehari 1 tablet, sesudah makan"></label></div>`).join('')+
+   `<div class="row" style="margin-top:12px"><button class="pbtn" type="button" id="scanSave">Simpan yang dicentang</button><button class="pbtn ghost" type="button" id="scanAgain">Foto lagi</button></div><details class="raw" style="margin-top:8px"><summary>Lihat teks yang terbaca</summary><pre>${esc(text.trim()||'(kosong)')}</pre></details>`;
+}
+async function runScan(file){
+  scanCancel=false;$('#scanBox').hidden=false;$('#scanRes').innerHTML='';$('#scanProg').style.width='3%';
+  const u=URL.createObjectURL(file);$('#scanImg').src=u;$('#scanImg').onload=()=>URL.revokeObjectURL(u);
+  const st=t=>$('#scanStat').textContent=t;
+  try{
+    st('Menyiapkan pembaca tulisan…');const T=await loadOCR();const blob=await prepImage(file);
+    let worker;const lg=m=>{if(m.status==='recognizing text'){st('Membaca tulisan… '+Math.round(m.progress*100)+'%');$('#scanProg').style.width=(30+m.progress*70)+'%'}else{st('Mengunduh data bahasa (sekali saja)…');$('#scanProg').style.width=Math.min(30,5+(m.progress||0)*25)+'%'}};
+    try{worker=await T.createWorker('ind+eng',1,{logger:lg})}catch(e){worker=await T.createWorker('eng',1,{logger:lg})}
+    if(scanCancel){await worker.terminate();return}
+    const {data}=await worker.recognize(blob);await worker.terminate();
+    if(scanCancel)return;
+    st('Selesai dibaca');$('#scanProg').style.width='100%';
+    showScanResult(data.text||'',parseMeds(data.text||''));
+  }catch(e){
+    st('Pemindaian belum bisa dijalankan di sini');$('#scanProg').style.width='0';
+    $('#scanRes').innerHTML='<p style="margin:12px 0 0;font-size:14px">Pembaca foto butuh internet saat dipakai pertama kali, dan tidak bisa berjalan di dalam pratinjau Claude. Buka aplikasi dari link GitHub Pages-mu, atau isi obat secara manual.</p><div class="row" style="margin-top:10px"><button class="pbtn" type="button" id="scanManual">Isi manual</button></div>';
+  }
+}
+$('#scanBtn').addEventListener('click',()=>{$('#scanFile').value='';$('#scanFile').click()});
+$('#scanFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)runScan(f)});
+$('#scanCancel').addEventListener('click',()=>{scanCancel=true;$('#scanBox').hidden=true});
+$('#scanBox').addEventListener('click',e=>{
+  if(e.target.id==='scanAgain'){$('#scanFile').value='';$('#scanFile').click()}
+  if(e.target.id==='scanManual'){$('#scanBox').hidden=true;openMd(null)}
+  if(e.target.id==='scanSave'){let n=0;document.querySelectorAll('#scanRes .cand').forEach(c=>{if(!c.querySelector('input[type=checkbox]').checked)return;const name=c.querySelector('.cN').value.trim();if(!name)return;const info=[c.querySelector('.cD').value.trim(),c.querySelector('.cR').value.trim()].filter(Boolean).join(' · ');PF.meds.push({id:uid(),name,info,src:'foto'});n++});
+    if(!n){toast('Centang minimal satu obat yang ada namanya');return}save();$('#scanBox').hidden=true;renderProfil();toast(n+' obat ditambahkan')}
+});
+
 /* ---------- routing ---------- */
 const VIEWS=['beranda','checkin','jurnal','insight','profil'];
 function route(){
@@ -971,7 +1097,7 @@ function route(){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$('#phone').classList.toggle('deep',v==='beranda');$('#phone').classList.toggle('ci',v==='checkin'||v==='profil');
   document.querySelectorAll('.tabs a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.toggleAttribute('aria-current',a.dataset.v===v)});
   if(v==='beranda')renderHome();
-  if(v==='checkin'){loadForm();setTint(cur.m||0)}
+  if(v==='checkin'){if(!ciKeep)ciDay=today;ciKeep=false;loadForm();setTint(cur.m||0)}
   if(v==='jurnal'){renderJournal();setTint(3)}
   if(v==='insight')renderInsight();if(v==='profil')renderProfil();
   scrollTo(0,0);$('#phone').scrollTop=0;
