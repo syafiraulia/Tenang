@@ -1,6 +1,6 @@
 // Tenang — service worker sederhana supaya aplikasi tetap bisa dibuka saat offline.
 // Naikkan angka versi setiap kali kamu mengubah index.html agar cache diperbarui.
-const CACHE = 'tenang-v4';
+const CACHE = 'tenang-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
