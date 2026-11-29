@@ -53,12 +53,21 @@ Teks "Fira" juga muncul di beberapa tempat di HTML (layar sambutan, layar PIN, p
 
 ## Scan foto obat
 
-Di tab Profil → **Scan foto**, pilih atau ambil foto etiket kantong obat / resep. Tulisan dibaca **langsung di perangkat** memakai [Tesseract.js](https://github.com/naptha/tesseract.js); foto tidak dikirim ke server mana pun.
+Di tab Profil → **Scan foto**, pilih atau ambil foto resep / etiket kantong obat. Ada dua cara baca:
 
-- Butuh internet saat pertama kali dipakai (mengunduh pembaca tulisan dan data bahasa, beberapa MB).
-- Paling akurat untuk **tulisan cetak** (etiket apotek, kemasan). Tulisan tangan dokter sering tidak terbaca; isi manual saja.
-- Hasilnya selalu muncul sebagai draf yang bisa diubah. **Selalu cocokkan dengan resep/etiket asli**, dan tanyakan apoteker kalau ragu.
-- Tidak berfungsi di pratinjau Claude; jalankan dari GitHub Pages.
+**1. Baca di perangkat (bawaan, gratis)**: memakai [Tesseract.js](https://github.com/naptha/tesseract.js). Foto tidak keluar dari HP. Bagus untuk **tulisan cetak** (etiket apotek, kemasan), termasuk format signa `½-0-½` (pagi-siang-malam) dan `S 2 dd 1`. Tulisan tangan dokter biasanya tidak terbaca. Butuh internet saat pertama dipakai.
+
+**2. Baca dengan AI (opsional, untuk tulisan tangan)**: foto dikirim ke Claude (Anthropic) untuk dibaca.
+1. Buat akun di [console.anthropic.com](https://console.anthropic.com), isi saldo, lalu buat **API key**.
+2. Di Console, pasang **batas pengeluaran** supaya aman.
+3. Di aplikasi: Profil → Obat & terapi → **Baca tulisan tangan dengan AI** → tempel kunci → **Simpan kunci**.
+4. Setelah aktif, Scan foto otomatis memakai AI. Hasilnya diberi label keyakinan (tinggi/sedang/rendah) dan catatan bagian yang kurang terbaca.
+
+Catatan:
+- Kunci API hanya disimpan di browser perangkat itu (localStorage) dan **tidak ikut ke backup**. Jangan pakai fitur ini di perangkat yang dipakai bersama.
+- Foto resep berisi data kesehatan. Aktifkan baca AI hanya kalau kamu nyaman foto dikirim ke Anthropic untuk diproses.
+- Apa pun cara bacanya, hasilnya selalu draf yang bisa diubah. **Cocokkan dengan resep/etiket asli dan tanyakan apoteker kalau ragu**, terutama soal dosis.
+- Scan foto tidak berfungsi di pratinjau Claude; jalankan dari GitHub Pages.
 
 ## Privasi & keamanan
 

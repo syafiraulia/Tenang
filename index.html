@@ -459,6 +459,13 @@ body:not(.locked) #gate{display:none}
 .cand .fld input{background:#fff}
 .raw summary{cursor:pointer;font-size:13px;color:#5b6377;padding:8px 0;min-height:36px}
 .raw pre{white-space:pre-wrap;font-size:12px;background:#f3f5f9;border-radius:12px;padding:10px;max-height:200px;overflow:auto;margin:0}
+.aiSet{background:rgba(255,255,255,.7);border-radius:16px;padding:4px 14px;margin:0 0 12px}
+.aiSet summary{cursor:pointer;font-size:14px;font-weight:600;min-height:40px;display:flex;align-items:center;color:#1c2540}
+.aiSet[open]{padding-bottom:14px}
+.conf{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:6px}
+.conf.tinggi{background:#c9f0cf;color:#14532d}.conf.sedang{background:#ffe9a6;color:#5b4300}.conf.rendah{background:#ffd0cc;color:#7f1d1d}
+.ragu{font-size:13px;color:#7f1d1d;background:#fff1f0;border-radius:10px;padding:6px 10px;margin:0 0 8px}
+.scanMeta{font-size:13px;color:#5b6377;margin:8px 0 0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -615,6 +622,13 @@ body:not(.locked) #gate{display:none}
     <div class="w pinkw">
       <p class="lbl">Obat & terapi yang dijalani <span style="display:flex;gap:6px"><button class="mini-b" id="scanBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan foto</button><button class="mini-b" id="mdAdd">+ Manual</button></span></p>
       <input type="file" id="scanFile" accept="image/*" hidden>
+      <details class="aiSet" id="aiSet">
+        <summary><span id="aiState">Baca tulisan tangan dengan AI: belum aktif</span></summary>
+        <p class="tiny" style="margin:8px 0">Kalau aktif, foto resep dikirim ke Claude (Anthropic) supaya tulisan tangan dokter bisa dibaca. Tanpa ini, scan hanya membaca tulisan cetak dan foto tidak keluar dari HP.</p>
+        <label class="fld">Kunci API Anthropic<input type="password" id="aiKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+        <div class="row"><button class="pbtn" type="button" id="aiSave">Simpan kunci</button><button class="pbtn ghost" type="button" id="aiDel">Hapus kunci</button></div>
+        <p class="tiny" style="margin-top:10px">Buat kunci di console.anthropic.com → API Keys. Pemakaian berbayar per foto; pasang batas pengeluaran di Console. Kunci hanya disimpan di browser ini dan tidak ikut ke backup.</p>
+      </details>
       <div id="scanBox" hidden class="scanBox">
         <div class="scanTop"><img id="scanImg" alt="Foto yang dipindai"><div><b id="scanStat">Menyiapkan…</b><div class="prog"><i id="scanProg"></i></div><button type="button" class="linkb" id="scanCancel">Batal</button></div></div>
         <div id="scanRes"></div>
@@ -939,7 +953,7 @@ const PF=store.profile;PF.dx=Array.isArray(PF.dx)?PF.dx:[];PF.meds=Array.isArray
 let editDx=null,editMd=null,sumN=14;
 const uid=()=>Math.random().toString(36).slice(2,9);
 function renderProfil(){
-  $('#pAv').innerHTML=face(5);
+  $('#pAv').innerHTML=face(5);aiStateTxt();
   const n=PF.next;
   if(n&&n.dt){const d=new Date(n.dt),days=Math.round((new Date(dk(d)+'T12:00')-new Date(today+'T12:00'))/864e5);
     const cd=days>1?days+' hari lagi':days===1?'Besok':days===0?'Hari ini':'Sudah lewat '+(-days)+' hari';
@@ -1015,6 +1029,37 @@ $('#mdCancel').addEventListener('click',()=>{$('#mdForm').hidden=true});
 $('#mdForm').addEventListener('submit',e=>{e.preventDefault();const v={id:editMd||uid(),name:$('#mdName').value.trim(),info:$('#mdInfo').value.trim()};if(!v.name)return;const i=PF.meds.findIndex(x=>x.id===v.id);if(i>=0)PF.meds[i]=v;else PF.meds.push(v);save();$('#mdForm').hidden=true;renderProfil()});
 $('#mdList').addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b)return;const x=PF.meds.find(y=>y.id===b.dataset.md);if(!x)return;if(b.dataset.op==='edit')openMd(x);else{const prev=[...PF.meds];PF.meds=PF.meds.filter(y=>y!==x);store.profile.meds=PF.meds;save();renderProfil();toast('Dihapus',()=>{PF.meds=prev;store.profile.meds=prev;save();renderProfil()})}});
 
+/* ---------- baca resep dengan Claude (opsional, butuh kunci API milik pengguna) ---------- */
+const AIK='tenang.aikey';
+const getKey=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return''}};
+function aiStateTxt(){const k=getKey();$('#aiState').textContent=k?'Baca tulisan tangan dengan AI: aktif':'Baca tulisan tangan dengan AI: belum aktif';$('#aiKey').value='';$('#aiKey').placeholder=k?'•••• tersimpan ('+k.slice(-4)+')':'sk-ant-…'}
+$('#aiSave').addEventListener('click',()=>{const v=$('#aiKey').value.trim();if(!/^sk-ant-/.test(v)){toast('Kunci harus diawali sk-ant-');return}try{localStorage.setItem(AIK,v)}catch(e){toast('Browser menolak menyimpan kunci');return}aiStateTxt();toast('Baca AI aktif')});
+$('#aiDel').addEventListener('click',()=>{try{localStorage.removeItem(AIK)}catch(e){}aiStateTxt();toast('Kunci dihapus')});
+function toJpeg64(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=1568,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.88).split(',')[1])};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
+const AI_PROMPT=`Kamu membantu pasien di Indonesia mencatat obatnya sendiri. Gambar ini adalah resep dokter (sering tulisan tangan) atau etiket/kantong obat dari apotek.
+Tugas: SALIN apa yang tertulis. Jangan memberi saran medis, jangan menambah obat yang tidak tertulis, dan jangan menebak tanpa menandainya.
+Panduan membaca:
+- "R/" menandai satu obat. "No. X/XX" = jumlah (angka Romawi boleh).
+- Signa seperti "½-0-½" atau "1-0-1" = pagi-siang-malam. "S 2 dd 1" = 2x sehari 1. p.c. = sesudah makan, a.c. = sebelum makan, h.s. = sebelum tidur, prn = bila perlu.
+- Kalau nama obat mirip nama dagang yang beredar di Indonesia, tulis ejaan yang paling mungkin dan sebut di bagian_ragu kalau tidak pasti.
+Balas HANYA JSON valid tanpa teks lain, format:
+{"obat":[{"nama":"","kekuatan":"","jumlah":"","signa_asli":"","aturan_pakai":"penjelasan sederhana bahasa Indonesia","keyakinan":"tinggi|sedang|rendah","bagian_ragu":""}],"dokter":"","tanggal":"","catatan":""}
+Kalau tidak ada obat yang terbaca, kembalikan "obat":[] dan jelaskan di "catatan".`;
+async function aiRead(file){
+  const key=getKey();if(!key)throw Object.assign(new Error('nokey'),{code:'nokey'});
+  const data=await toJpeg64(file);
+  let r;
+  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-opus-5-5',max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:AI_PROMPT}]}]})})}
+  catch(e){throw Object.assign(new Error('net'),{code:'net'})}
+  if(!r.ok){const c=r.status===401||r.status===403?'auth':r.status===429||r.status>=500?'busy':r.status===400?'bad':'http';let msg='';try{msg=(await r.json()).error.message||''}catch(e){}throw Object.assign(new Error(msg||String(r.status)),{code:c})}
+  const j=await r.json();const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  const m=txt.match(/\{[\s\S]*\}/);if(!m)throw Object.assign(new Error('parse'),{code:'parse'});
+  let o;try{o=JSON.parse(m[0])}catch(e){throw Object.assign(new Error('parse'),{code:'parse'})}
+  const obat=Array.isArray(o.obat)?o.obat:[];
+  return{text:txt,meta:o,cands:obat.filter(x=>x&&typeof x==='object').slice(0,10).map(x=>({name:String(x.nama||'').trim(),dose:[x.kekuatan,x.jumlah?'No. '+String(x.jumlah).replace(/^no\.?\s*/i,''):''].filter(Boolean).join(' · '),rule:[x.aturan_pakai,x.signa_asli?'(tertulis: '+x.signa_asli+')':''].filter(Boolean).join(' '),conf:['tinggi','sedang','rendah'].includes(x.keyakinan)?x.keyakinan:'sedang',ragu:String(x.bagian_ragu||'').trim()}))};
+}
+const AIERR={nokey:'Kunci API belum diisi.',net:'Tidak bisa menghubungi Claude. Cek internet, atau buka dari link GitHub Pages (pratinjau Claude memblokir koneksi ini).',auth:'Kunci API ditolak. Cek lagi kuncinya di Console.',busy:'Server sedang sibuk atau batas pemakaian tercapai. Coba lagi sebentar lagi.',bad:'Permintaan ditolak (foto mungkin terlalu besar atau format tidak didukung).',parse:'Jawaban AI tidak bisa dibaca. Coba foto ulang.',http:'Terjadi kesalahan saat membaca foto.'};
+
 /* ---------- scan obat dari foto (OCR di perangkat; foto tidak dikirim ke mana pun) ---------- */
 let ocrLib=null,scanCancel=false;
 function loadOCR(){
@@ -1027,7 +1072,9 @@ function prepImage(file){return new Promise((res,rej)=>{const img=new Image(),u=
 const SKIP=/^(apotek|apotik|klinik|rumah sakit|rs\b|puskesmas|jl\.?|jalan|telp|tel\.|hp\b|sipa|sik\b|sip\b|no\.?\s*resep|tgl|tanggal|pro\b|nama pasien|umur|alamat|dokter|dr\.|semoga|lekas|exp|ed\b|harga|rp)/i;
 function parseRule(t){
   const r=[];let m;
-  if((m=t.match(/\bS\.?\s*(\d)\s*d\.?\s*d\.?\s*(\d+|½|1\/2)?/i)))r.push(`${m[1]}x sehari${m[2]?' '+m[2].replace('1/2','½'):''}`);
+  const PSM=t.match(/(?:^|\s)(\d|½|1\/2)\s*[-–—]\s*(\d|½|1\/2)\s*[-–—]\s*(\d|½|1\/2)(?:\s|$)/);
+  if(PSM){const w=['pagi','siang','malam'],q=[PSM[1],PSM[2],PSM[3]].map(x=>x.replace('1/2','½'));r.push(q.map((x,i)=>x==='0'?'':x+' '+w[i]).filter(Boolean).join(', ')+' (tertulis '+q.join('-')+')')}
+  else if((m=t.match(/\bS\.?\s*(\d)\s*d\.?\s*d\.?\s*(\d+|½|1\/2)?/i)))r.push(`${m[1]}x sehari${m[2]?' '+m[2].replace('1/2','½'):''}`);
   else if((m=t.match(/(\d)\s*[xX×]\s*(?:se\s?hari\s*)?(\d+(?:[.,]\d+)?|½|1\/2)(?!\d)/i)))r.push(`${m[1]}x sehari ${m[2].replace('1/2','½')}`);
   else if((m=t.match(/(\d)\s*(?:x|kali)\s*(?:se)?hari/i)))r.push(`${m[1]}x sehari`);
   if((m=t.match(/(tablet|tab\b|kapsul|caps?\b|kaplet|sendok(?: teh| makan)?|bungkus|puyer|tetes)/i))){const f=m[1].toLowerCase().replace(/^tab$/,'tablet').replace(/^caps?$/,'kapsul');if(r.length&&/\d|½$/.test(r[0].slice(-1)))r[0]+=' '+f;else r.push(f)}if(0)r.push(m[1].toLowerCase().replace(/^tab$/,'tablet').replace(/^caps?$/,'kapsul'));
@@ -1055,17 +1102,23 @@ function parseMeds(text){
   });
   const seen=new Set();return out.filter(o=>{const k=o.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
 }
-function showScanResult(text,cands){
+function showScanResult(text,cands,meta,viaAI){
   const warn='<div class="warnBox"><b>Cek ulang dengan resep atau etiket aslinya.</b> Hasil baca otomatis bisa salah, terutama tulisan tangan dokter. Kalau ragu soal nama atau dosis, tanyakan ke apoteker atau doktermu.</div>';
   const list=cands.length?cands:[{name:'',dose:'',rule:''}];
   $('#scanRes').innerHTML=(cands.length?`<p style="margin:12px 0 0;font-weight:600">Ketemu ${cands.length} kemungkinan obat. Periksa dan ubah kalau perlu:</p>`:'<p style="margin:12px 0 0;font-weight:600">Belum ada nama obat yang terbaca jelas. Isi manual di bawah, atau coba foto ulang lebih dekat dan terang.</p>')+warn+
-   list.map((c,i)=>`<div class="cand" data-i="${i}"><label class="ck"><input type="checkbox" ${c.name?'checked':''}> Simpan obat ini</label><label class="fld">Nama obat<input type="text" class="cN" value="${esc(c.name)}"></label><label class="fld">Kekuatan / dosis<input type="text" class="cD" value="${esc(c.dose)}" placeholder="mis. 50 mg"></label><label class="fld">Aturan pakai<input type="text" class="cR" value="${esc(c.rule)}" placeholder="mis. 1x sehari 1 tablet, sesudah makan"></label></div>`).join('')+
-   `<div class="row" style="margin-top:12px"><button class="pbtn" type="button" id="scanSave">Simpan yang dicentang</button><button class="pbtn ghost" type="button" id="scanAgain">Foto lagi</button></div><details class="raw" style="margin-top:8px"><summary>Lihat teks yang terbaca</summary><pre>${esc(text.trim()||'(kosong)')}</pre></details>`;
+   (meta&&(meta.dokter||meta.tanggal||meta.catatan)?`<p class="scanMeta">${esc([meta.dokter,meta.tanggal].filter(Boolean).join(' · '))}${meta.catatan?'<br>'+esc(meta.catatan):''}</p>`:'')+list.map((c,i)=>`<div class="cand" data-i="${i}"><label class="ck"><input type="checkbox" ${c.name?'checked':''}> Simpan obat ini${c.conf?`<span class="conf ${c.conf}">keyakinan ${c.conf}</span>`:''}</label>${c.ragu?`<p class="ragu">Kurang yakin: ${esc(c.ragu)}</p>`:''}<label class="fld">Nama obat<input type="text" class="cN" value="${esc(c.name)}"></label><label class="fld">Kekuatan / dosis<input type="text" class="cD" value="${esc(c.dose)}" placeholder="mis. 50 mg"></label><label class="fld">Aturan pakai<input type="text" class="cR" value="${esc(c.rule)}" placeholder="mis. 1x sehari 1 tablet, sesudah makan"></label></div>`).join('')+
+   `<div class="row" style="margin-top:12px"><button class="pbtn" type="button" id="scanSave">Simpan yang dicentang</button><button class="pbtn ghost" type="button" id="scanAgain">Foto lagi</button>${!viaAI&&getKey()?'<button class="pbtn ghost" type="button" id="scanAI">Baca dengan AI</button>':''}</div><p class="tiny" style="margin-top:8px">${viaAI?'Dibaca oleh Claude (AI).':'Dibaca di perangkat (tulisan cetak).'+(getKey()?'':' Untuk tulisan tangan, aktifkan Baca AI di atas.')}</p><details class="raw" style="margin-top:4px"><summary>${viaAI?'Lihat jawaban AI':'Lihat teks yang terbaca'}</summary><pre>${esc(text.trim()||'(kosong)')}</pre></details>`;
 }
-async function runScan(file){
-  scanCancel=false;$('#scanBox').hidden=false;$('#scanRes').innerHTML='';$('#scanProg').style.width='3%';
+let lastFile=null;
+async function runScan(file,forceLocal){
+  lastFile=file;scanCancel=false;$('#scanBox').hidden=false;$('#scanRes').innerHTML='';$('#scanProg').style.width='3%';
   const u=URL.createObjectURL(file);$('#scanImg').src=u;$('#scanImg').onload=()=>URL.revokeObjectURL(u);
   const st=t=>$('#scanStat').textContent=t;
+  if(getKey()&&!forceLocal){
+    st('Claude sedang membaca foto…');$('#scanProg').style.width='45%';
+    try{const R=await aiRead(file);if(scanCancel)return;st('Selesai dibaca');$('#scanProg').style.width='100%';showScanResult(R.text,R.cands,R.meta,true);return}
+    catch(e){if(scanCancel)return;st('Baca AI gagal');$('#scanProg').style.width='0';$('#scanRes').innerHTML=`<p style="margin:12px 0 0;font-size:14px">${esc(AIERR[e.code]||AIERR.http)}${e.code==='bad'||e.code==='http'?'<br><span class="tiny">'+esc(e.message)+'</span>':''}</p><div class="row" style="margin-top:10px"><button class="pbtn" type="button" id="scanLocal">Baca di perangkat saja</button><button class="pbtn ghost" type="button" id="scanManual">Isi manual</button></div>`;return}
+  }
   try{
     st('Menyiapkan pembaca tulisan…');const T=await loadOCR();const blob=await prepImage(file);
     let worker;const lg=m=>{if(m.status==='recognizing text'){st('Membaca tulisan… '+Math.round(m.progress*100)+'%');$('#scanProg').style.width=(30+m.progress*70)+'%'}else{st('Mengunduh data bahasa (sekali saja)…');$('#scanProg').style.width=Math.min(30,5+(m.progress||0)*25)+'%'}};
@@ -1086,6 +1139,8 @@ $('#scanCancel').addEventListener('click',()=>{scanCancel=true;$('#scanBox').hid
 $('#scanBox').addEventListener('click',e=>{
   if(e.target.id==='scanAgain'){$('#scanFile').value='';$('#scanFile').click()}
   if(e.target.id==='scanManual'){$('#scanBox').hidden=true;openMd(null)}
+  if(e.target.id==='scanLocal'&&lastFile)runScan(lastFile,true);
+  if(e.target.id==='scanAI'&&lastFile)runScan(lastFile,false);
   if(e.target.id==='scanSave'){let n=0;document.querySelectorAll('#scanRes .cand').forEach(c=>{if(!c.querySelector('input[type=checkbox]').checked)return;const name=c.querySelector('.cN').value.trim();if(!name)return;const info=[c.querySelector('.cD').value.trim(),c.querySelector('.cR').value.trim()].filter(Boolean).join(' · ');PF.meds.push({id:uid(),name,info,src:'foto'});n++});
     if(!n){toast('Centang minimal satu obat yang ada namanya');return}save();$('#scanBox').hidden=true;renderProfil();toast(n+' obat ditambahkan')}
 });
