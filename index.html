@@ -463,6 +463,15 @@ body:not(.locked) #gate{display:none}
 .conf.tinggi{background:#c9f0cf;color:#14532d}.conf.sedang{background:#ffe9a6;color:#5b4300}.conf.rendah{background:#ffd0cc;color:#7f1d1d}
 .ragu{font-size:13px;color:#7f1d1d;background:#fff1f0;border-radius:10px;padding:6px 10px;margin:0 0 8px}
 .scanMeta{font-size:13px;color:#5b6377;margin:8px 0 0}
+.mini-b{white-space:nowrap}
+.md>div:first-child>span{display:block}
+.md>div:last-child{display:flex;flex-direction:column;align-items:flex-end}
+.psm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.psm label{display:grid;gap:4px;font-size:13px;font-weight:600;text-align:center}
+.psm select{appearance:none;-webkit-appearance:none;border:0;background:#fff;border-radius:14px;min-height:50px;font-size:20px;font-weight:700;text-align:center;text-align-last:center;color:#1c2540;font-family:inherit}
+.sched{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.sched i{font-style:normal;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:#1c2540;color:#fff}
+.sched i.z{background:#e6e8ee;color:#8a90a0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -617,7 +626,7 @@ body:not(.locked) #gate{display:none}
     </div>
 
     <div class="w pinkw">
-      <p class="lbl">Obat & terapi yang dijalani <span style="display:flex;gap:6px"><button class="mini-b" id="scanBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan foto</button><button class="mini-b" id="mdAdd">+ Manual</button></span></p>
+      <p class="lbl">Obat & terapi yang dijalani <span style="display:flex;gap:6px;flex-wrap:wrap;width:100%"><button class="mini-b" id="scanBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan foto</button><button class="mini-b" id="mdAdd">+ Manual</button><button class="mini-b" id="mdPaste">Tempel dari Claude</button></span></p>
       <input type="file" id="scanFile" accept="image/*" hidden>
       <p class="tiny" id="aiState" style="margin:0 0 12px"></p>
       <div id="scanBox" hidden class="scanBox">
@@ -626,10 +635,22 @@ body:not(.locked) #gate{display:none}
       </div>
       <div id="mdList"></div>
       <form id="mdForm" hidden class="frm">
-        <label class="fld">Nama<input type="text" id="mdName" placeholder="mis. nama obat, CBT, konseling mingguan" required></label>
-        <label class="fld">Keterangan<input type="text" id="mdInfo" placeholder="mis. dosis & jadwal sesuai resep, mulai Okt"></label>
+        <label class="fld">Nama obat / terapi<input type="text" id="mdName" placeholder="mis. Ikalep, CBT mingguan" required></label>
+        <label class="fld">Dosis / kekuatan<input type="text" id="mdDose" placeholder="mis. 250 mg"></label>
+        <div class="fld">Diminum berapa tablet?
+          <div class="psm">
+            <label>Pagi<select id="mdP"></select></label>
+            <label>Siang<select id="mdS"></select></label>
+            <label>Malam<select id="mdM"></select></label>
+          </div>
+        </div>
+        <label class="fld">Catatan<input type="text" id="mdNote" placeholder="mis. sesudah makan, bila perlu, mulai 23 Nov"></label>
         <div class="row"><button class="pbtn" type="submit">Simpan</button><button class="pbtn ghost" type="button" id="mdCancel">Batal</button></div>
       </form>
+      <div id="pasteBox" hidden class="frm">
+        <label class="fld">Tempel teks dari Claude<textarea id="pasteTxt" placeholder="Obat: … | Dosis: … | Pagi: … | Siang: … | Malam: … | Catatan: …"></textarea></label>
+        <div class="row"><button class="pbtn" type="button" id="pasteGo">Isi otomatis</button><button class="pbtn ghost" type="button" id="pasteCancel">Batal</button></div>
+      </div>
     </div>
 
     <div class="w white">
@@ -951,7 +972,7 @@ function renderProfil(){
     $('#nextView').innerHTML=`<div class="nx"><div class="dbig"><small>${esc(d.toLocaleDateString('id-ID',{month:'short'}).replace('.','').toUpperCase())}</small><b>${String(d.getDate()).padStart(2,'0')}</b></div><div><strong>${esc(n.who||'Sesi konseling')}</strong><span>${esc(d.toLocaleDateString('id-ID',{weekday:'long'}))}, ${esc(d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}))}${n.where?' · '+esc(n.where):''}</span><span class="cd">${cd}</span></div></div>`}
   else $('#nextView').innerHTML='<p class="empty2">Belum ada jadwal. Ketuk Ubah untuk menambahkan.</p>';
   $('#dxList').innerHTML=PF.dx.length?PF.dx.map(x=>`<div class="dx"><div class="h"><b>${esc(x.name)}</b><span class="st ${x.status==='final'?'final':'sementara'}">${x.status==='final'?'Final':'Sementara'}</span></div><p>${[x.date?new Date(x.date+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'',x.by].filter(Boolean).map(esc).join(' · ')||'Tanggal & pemeriksa belum diisi'}</p>${x.note?`<p style="color:#1c2540">${esc(x.note)}</p>`:''}<div class="acts2"><button data-dx="${esc(x.id)}" data-op="edit">Ubah</button><button data-dx="${esc(x.id)}" data-op="del">Hapus</button></div></div>`).join(''):'<p class="empty2">Belum ada diagnosa tercatat.</p>';
-  $('#mdList').innerHTML=PF.meds.length?PF.meds.map(x=>`<div class="md"><div><b>${esc(x.name)}</b>${x.info?`<span>${esc(x.info)}</span>`:''}${x.src==='foto'?'<span style="font-size:12px">dari scan foto · cek ulang</span>':''}</div><div style="flex:none"><button data-md="${esc(x.id)}" data-op="edit">Ubah</button><button data-md="${esc(x.id)}" data-op="del">Hapus</button></div></div>`).join(''):'<p class="empty2">Belum ada yang dicatat.</p>';
+  $('#mdList').innerHTML=PF.meds.length?PF.meds.map(x=>`<div class="md"><div><b>${esc(x.name)}</b>${(x.p||x.s||x.m)&&[x.p,x.s,x.m].some(q=>q&&q!=='0')?`<div class="sched">${[['p','Pagi'],['s','Siang'],['m','Malam']].map(([k,n])=>`<i class="${!x[k]||x[k]==='0'?'z':''}">${n} ${!x[k]||x[k]==='0'?'–':esc(x[k])}</i>`).join('')}</div>`:''}${(x.dose||x.note)?`<span>${esc([x.dose,x.note].filter(Boolean).join(' · '))}</span>`:x.info?`<span>${esc(x.info)}</span>`:''}${x.src==='foto'?'<span style="font-size:12px">dari scan foto · cek ulang</span>':x.src==='claude'?'<span style="font-size:12px">dari Claude · cek ulang</span>':''}</div><div style="flex:none"><button data-md="${esc(x.id)}" data-op="edit">Ubah</button><button data-md="${esc(x.id)}" data-op="del">Hapus</button></div></div>`).join(''):'<p class="empty2">Belum ada yang dicatat.</p>';
   $('#agenda').value=PF.agenda;
   renderSum();
 }
@@ -1014,10 +1035,31 @@ $('#dxCancel').addEventListener('click',()=>{$('#dxForm').hidden=true});
 $('#dxForm').addEventListener('submit',e=>{e.preventDefault();const v={id:editDx||uid(),name:$('#dxName').value.trim(),status:dxS,date:$('#dxDate').value,by:$('#dxBy').value.trim(),note:$('#dxNote').value.trim()};if(!v.name)return;const i=PF.dx.findIndex(x=>x.id===v.id);if(i>=0)PF.dx[i]=v;else PF.dx.push(v);save();$('#dxForm').hidden=true;renderProfil();toast('Diagnosa disimpan')});
 $('#dxList').addEventListener('click',e=>{const b=e.target.closest('[data-dx]');if(!b)return;const x=PF.dx.find(y=>y.id===b.dataset.dx);if(!x)return;if(b.dataset.op==='edit')openDx(x);else{const prev=[...PF.dx];PF.dx=PF.dx.filter(y=>y!==x);store.profile.dx=PF.dx;save();renderProfil();toast('Diagnosa dihapus',()=>{PF.dx=prev;store.profile.dx=prev;save();renderProfil()})}});
 /* meds */
-const openMd=x=>{editMd=x?x.id:null;$('#mdName').value=x?x.name:'';$('#mdInfo').value=x?x.info||'':'';$('#mdForm').hidden=false;$('#mdName').focus()};
+const QTY=['0','¼','½','1','1½','2','3'];
+['#mdP','#mdS','#mdM'].forEach(id=>{$(id).innerHTML=QTY.map(q=>`<option value="${q}">${q==='0'?'–':q}</option>`).join('')});
+const normQ=v=>{v=String(v??'').trim().replace(/1\s*\/\s*2/,'½').replace(/1\s*\/\s*4/,'¼').replace(/^1\s*½$/,'1½').replace(/^(-|–|—|tidak|nol)?$/i,'0');return QTY.includes(v)?v:(/^\d+$/.test(v)?v:'0')};
+function schedTxt(x){const w=[['p','pagi'],['s','siang'],['m','malam']].filter(([k])=>x[k]&&x[k]!=='0').map(([k,n])=>`${x[k]} ${n}`);return w.join(', ')}
+function medInfo(x){return[x.dose,schedTxt(x),x.note].filter(Boolean).join(' · ')}
+function parseSched(t){const m=String(t||'').match(/(\d|½|¼|1\/2|1\/4|1½)\s*[-–—]\s*(\d|½|¼|1\/2|1\/4|1½)\s*[-–—]\s*(\d|½|¼|1\/2|1\/4|1½)/);return m?{p:normQ(m[1]),s:normQ(m[2]),m:normQ(m[3])}:null}
+function setSel(id,v){const s=$(id),q=normQ(v);if(![...s.options].some(o=>o.value===q))s.insertAdjacentHTML('beforeend',`<option value="${esc(q)}">${esc(q)}</option>`);s.value=q}
+const openMd=x=>{editMd=x?x.id:null;$('#pasteBox').hidden=true;$('#mdName').value=x?x.name:'';$('#mdDose').value=x?x.dose||'':'';$('#mdNote').value=x?(x.note!=null?x.note:(x.dose||x.p?'':x.info||'')):'';setSel('#mdP',x&&x.p||'0');setSel('#mdS',x&&x.s||'0');setSel('#mdM',x&&x.m||'0');$('#mdForm').hidden=false;$('#mdName').focus()};
 $('#mdAdd').addEventListener('click',()=>openMd(null));
 $('#mdCancel').addEventListener('click',()=>{$('#mdForm').hidden=true});
-$('#mdForm').addEventListener('submit',e=>{e.preventDefault();const v={id:editMd||uid(),name:$('#mdName').value.trim(),info:$('#mdInfo').value.trim()};if(!v.name)return;const i=PF.meds.findIndex(x=>x.id===v.id);if(i>=0)PF.meds[i]=v;else PF.meds.push(v);save();$('#mdForm').hidden=true;renderProfil()});
+$('#mdForm').addEventListener('submit',e=>{e.preventDefault();const old=PF.meds.find(x=>x.id===editMd);const v={id:editMd||uid(),name:$('#mdName').value.trim(),dose:$('#mdDose').value.trim(),p:$('#mdP').value,s:$('#mdS').value,m:$('#mdM').value,note:$('#mdNote').value.trim()};if(old&&old.src)v.src=old.src;v.info=medInfo(v);if(!v.name)return;const i=PF.meds.findIndex(x=>x.id===v.id);if(i>=0)PF.meds[i]=v;else PF.meds.push(v);save();$('#mdForm').hidden=true;renderProfil();toast('Obat disimpan')});
+/* paste from Claude */
+function parsePaste(t){
+  const blocks=String(t).replace(/\r/g,'').split(/\n\s*\n|\n(?=\s*(?:\d+[.)]\s*)?(?:obat|nama)\s*:)/i).map(b=>b.trim()).filter(Boolean);
+  const out=[];
+  blocks.forEach(b=>{const o={};b.split(/\s*[|\n]\s*/).forEach(part=>{const m=part.match(/^\s*(?:\d+[.)]\s*)?([A-Za-z ]+?)\s*[:=]\s*(.*)$/);if(!m)return;const k=m[1].toLowerCase().trim(),v=m[2].trim();
+    if(/^(obat|nama|nama obat)$/.test(k))o.name=v;else if(/^(dosis|kekuatan)$/.test(k))o.dose=v;else if(k==='pagi')o.p=normQ(v);else if(k==='siang')o.s=normQ(v);else if(k==='malam')o.m=normQ(v);else if(/^(catatan|aturan|aturan pakai|keterangan)$/.test(k))o.note=v;else if(/^(signa|tertulis)$/.test(k)){const sc=parseSched(v);if(sc)Object.assign(o,sc)}});
+    if(o.name)out.push(o)});
+  return out;
+}
+$('#mdPaste').addEventListener('click',()=>{$('#mdForm').hidden=true;$('#pasteBox').hidden=false;$('#pasteTxt').value='';$('#pasteTxt').focus()});
+$('#pasteCancel').addEventListener('click',()=>{$('#pasteBox').hidden=true});
+$('#pasteGo').addEventListener('click',()=>{const L=parsePaste($('#pasteTxt').value);if(!L.length){toast('Format belum dikenali. Pastikan ada "Obat: …"');return}
+  if(L.length===1){$('#pasteBox').hidden=true;openMd(null);const o=L[0];$('#mdName').value=o.name;$('#mdDose').value=o.dose||'';$('#mdNote').value=o.note||'';setSel('#mdP',o.p||'0');setSel('#mdS',o.s||'0');setSel('#mdM',o.m||'0');toast('Sudah terisi, cek lalu Simpan');return}
+  L.forEach(o=>{const v={id:uid(),name:o.name,dose:o.dose||'',p:o.p||'0',s:o.s||'0',m:o.m||'0',note:o.note||'',src:'claude'};v.info=medInfo(v);PF.meds.push(v)});save();$('#pasteBox').hidden=true;renderProfil();toast(L.length+' obat ditambahkan, cek ulang ya')});
 $('#mdList').addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b)return;const x=PF.meds.find(y=>y.id===b.dataset.md);if(!x)return;if(b.dataset.op==='edit')openMd(x);else{const prev=[...PF.meds];PF.meds=PF.meds.filter(y=>y!==x);store.profile.meds=PF.meds;save();renderProfil();toast('Dihapus',()=>{PF.meds=prev;store.profile.meds=prev;save();renderProfil()})}});
 
 /* ---------- baca resep dengan Claude (opsional, butuh kunci API milik pengguna) ---------- */
@@ -1142,7 +1184,7 @@ $('#scanBox').addEventListener('click',e=>{
   if(e.target.id==='scanManual'){$('#scanBox').hidden=true;openMd(null)}
   if(e.target.id==='scanLocal'&&lastFile)runScan(lastFile,true);
   if(e.target.id==='scanAI'&&lastFile)runScan(lastFile,false);
-  if(e.target.id==='scanSave'){let n=0;document.querySelectorAll('#scanRes .cand').forEach(c=>{if(!c.querySelector('input[type=checkbox]').checked)return;const name=c.querySelector('.cN').value.trim();if(!name)return;const info=[c.querySelector('.cD').value.trim(),c.querySelector('.cR').value.trim()].filter(Boolean).join(' · ');PF.meds.push({id:uid(),name,info,src:'foto'});n++});
+  if(e.target.id==='scanSave'){let n=0;document.querySelectorAll('#scanRes .cand').forEach(c=>{if(!c.querySelector('input[type=checkbox]').checked)return;const name=c.querySelector('.cN').value.trim();if(!name)return;const dose=c.querySelector('.cD').value.trim(),rule=c.querySelector('.cR').value.trim(),sc=parseSched(rule)||{p:'0',s:'0',m:'0'};const v={id:uid(),name,dose,p:sc.p,s:sc.s,m:sc.m,note:rule,src:'foto'};v.info=medInfo(v);PF.meds.push(v);n++});
     if(!n){toast('Centang minimal satu obat yang ada namanya');return}save();$('#scanBox').hidden=true;renderProfil();toast(n+' obat ditambahkan')}
 });
 

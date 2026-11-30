@@ -11,7 +11,7 @@ Dibuat sebagai satu file HTML tanpa server dan tanpa build. Tampilannya dirancan
 - **Check-in** (hari ini atau tanggal sebelumnya): 5 pilihan mood (Berat, Lesu, Biasa, Baik, Cerah), 6 slider gejala (cemas, sedih/hampa, mudah marah, sulit fokus, lelah, overthinking), jam tidur, tag, dan jurnal singkat (maks. 500 karakter).
 - **Jurnal**: cari, filter per mood, baca/hapus entri (bisa diurungkan), tandai entri untuk dibahas di konseling.
 - **Rekap mood**: kalender bulanan berwarna, ringkasan mood bulanan, grafik 14 hari, rata-rata gejala, dan hubungan tag dengan mood.
-- **Profil**: jadwal konseling berikutnya, daftar diagnosa (status *Sementara*/*Final*), obat & terapi (bisa **scan foto** etiket/resep obat), ringkasan 14/30 hari yang bisa disalin untuk konselor.
+- **Profil**: jadwal konseling berikutnya, daftar diagnosa (status *Sementara*/*Final*), obat & terapi dengan jadwal pagi/siang/malam (bisa **scan foto** atau **tempel dari Claude**), ringkasan 14/30 hari yang bisa disalin untuk konselor.
 - **Backup**: salin semua data sebagai teks, lalu pulihkan di perangkat lain.
 - **Offline**: setelah dibuka sekali lewat HTTPS, aplikasi tetap bisa dibuka tanpa internet.
 
@@ -56,7 +56,7 @@ Teks "Fira" juga muncul di beberapa tempat di HTML (layar sambutan, layar PIN, p
 Di tab Profil → **Scan foto**, pilih atau ambil foto etiket kantong obat / resep. Gratis, tanpa kunci API.
 
 - Di GitHub Pages / layar utama: tulisan dibaca **langsung di perangkat** memakai [Tesseract.js](https://github.com/naptha/tesseract.js); foto tidak keluar dari HP. Bagus untuk **tulisan cetak** (etiket apotek, kemasan), termasuk format signa `½-0-½` (pagi-siang-malam) dan `S 2 dd 1`. Butuh internet saat pertama dipakai.
-- **Tulisan tangan dokter** belum bisa dibaca di versi ini. Kirim fotonya ke Claude di chat untuk dibacakan lalu isi lewat **+ Manual**, atau buka Tenang dari link artifact Claude (di sana Scan foto memakai akun Claude pengguna).
+- **Tulisan tangan dokter** belum bisa dibaca di versi ini. Kirim fotonya ke Claude di chat; Claude membalas teks berformat `Obat: … | Dosis: … | Pagi: … | Siang: … | Malam: … | Catatan: …` yang tinggal ditempel lewat **Tempel dari Claude**, atau buka Tenang dari link artifact Claude (di sana Scan foto memakai akun Claude pengguna).
 - Hasil selalu berupa draf yang bisa diubah. **Cocokkan dengan resep/etiket asli dan tanyakan apoteker kalau ragu**, terutama soal dosis.
 
 ## Privasi & keamanan
